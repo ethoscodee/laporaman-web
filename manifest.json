@@ -1,0 +1,16 @@
+{
+  "name": "LaporAman — Kanal Aduan Terenkripsi",
+  "short_name": "LaporAman",
+  "description": "Kanal pengaduan karyawan terenkripsi, aman, dan transparan",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0B3B8C",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230B3B8C'/%3E%3Cpath d='M96 36l48 20v36c0 34-22 56-48 64-26-8-48-30-48-64V56l48-20z' fill='%231D4ED8' stroke='%23FFFFFF' stroke-width='8'/%3E%3Cpath d='M74 98l15 15 30-32' fill='none' stroke='%23F97316' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

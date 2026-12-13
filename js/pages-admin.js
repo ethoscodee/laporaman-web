@@ -35,7 +35,7 @@
         '<div class="login-brand">' +
           '<div>' +
             '<a href="#/" class="brand-link">' +
-              '<span class="brand-ic">' + ikon('shield-check') + '</span>' +
+              Branding.logoHtml('pub') +
               '<span class="brand-txt"><b>LaporAman</b><small>Portal Independen</small></span>' +
             '</a>' +
             '<h1>Panel Independen LaporAman</h1>' +
@@ -808,7 +808,7 @@
         '<div class="card card-pad">' +
           '<div class="tabs">' +
             '<button type="button" class="tab-btn ' + (tab === 'pengguna' ? 'on' : '') + '" data-tktab="pengguna">' + ikon('users', 'ic-xs') + '<span>1. Pengguna Admin</span></button>' +
-            '<button type="button" class="tab-btn ' + (tab === 'pengaturan' ? 'on' : '') + '" data-tktab="pengaturan">' + ikon('settings', 'ic-xs') + '<span>2. Pengaturan SLA &amp; Sistem</span></button>' +
+            '<button type="button" class="tab-btn ' + (tab === 'pengaturan' ? 'on' : '') + '" data-tktab="pengaturan">' + ikon('settings', 'ic-xs') + '<span>2. Pengaturan, Logo &amp; SLA</span></button>' +
             '<button type="button" class="tab-btn ' + (tab === 'audit' ? 'on' : '') + '" data-tktab="audit">' + ikon('activity', 'ic-xs') + '<span>3. Security Audit Log</span></button>' +
             '<button type="button" class="tab-btn ' + (tab === 'migrasi' ? 'on' : '') + '" data-tktab="migrasi">' + ikon('database', 'ic-xs') + '<span>4. Migrasi Database</span></button>' +
           '</div>' +
@@ -819,9 +819,47 @@
             '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Login Terakhir</th><th></th></tr></thead><tbody>' + admRows + '</tbody></table></div>' +
           '</div>' +
 
-          // TAB 2: PENGATURAN SLA
+          // TAB 2: PENGATURAN, LOGO & SLA
           '<div data-tkpane="pengaturan" style="' + (tab === 'pengaturan' ? '' : 'display:none') + '">' +
             '<form id="form-settings">' +
+              '<div class="logo-cfg-sec">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
+                  '<div><h3 style="font-size:15.5px">Identitas Visual: Brand Logo &amp; Favicon</h3><p style="font-size:12.5px;color:var(--muted)">Unggah berkas gambar (PNG/SVG/ICO/WebP, otomatis dikompres tajam) atau tempel URL gambar HTTPS.</p></div>' +
+                '</div>' +
+                '<div class="grid-2">' +
+                  // 1) BRAND LOGO / HEADER LOGO
+                  '<div class="logo-cfg-box">' +
+                    '<div class="logo-cfg-head"><b>1. Brand Logo / Header Logo</b><small>Tampil di Navbar Beranda LaporAman, Footer, &amp; Sidebar Admin</small></div>' +
+                    '<div class="logo-prev-dual">' +
+                      '<div class="logo-prev-navy" id="prev-brand-navy"></div>' +
+                      '<div class="logo-prev-light" id="prev-brand-light"></div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+                      '<label class="btn btn-outline-primary btn-sm" style="cursor:pointer">' + ikon('upload', 'ic-xs') + '<span>Unggah Logo</span><input type="file" id="up-brand-logo" accept="image/*" hidden></label>' +
+                      '<button type="button" class="btn btn-outline btn-sm" id="rst-brand-logo">Reset Bawaan</button>' +
+                    '</div>' +
+                    '<div class="field" style="margin:0"><input id="in-brand-logo" name="BRAND_LOGO_URL" type="text" placeholder="https://.../logo.png atau unggah gambar di atas" value="' + UI.esc(set.BRAND_LOGO_URL || '') + '"></div>' +
+                  '</div>' +
+
+                  // 2) FAVICON & APP ICON
+                  '<div class="logo-cfg-box">' +
+                    '<div class="logo-cfg-head"><b>2. Favicon &amp; App Icon</b><small>Ikon di Tab Browser (mengganti ikon bola dunia) &amp; Shortcut HP</small></div>' +
+                    '<div class="tab-mock-wrap">' +
+                      '<div class="tab-mock">' +
+                        '<span class="tab-mock-ic" id="prev-favicon-ic"></span>' +
+                        '<span class="tab-mock-txt">Beranda — LaporAman</span>' +
+                        '<span class="tab-mock-x">×</span>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+                      '<label class="btn btn-outline-primary btn-sm" style="cursor:pointer">' + ikon('upload', 'ic-xs') + '<span>Unggah Favicon</span><input type="file" id="up-favicon" accept="image/*,.ico" hidden></label>' +
+                      '<button type="button" class="btn btn-outline btn-sm" id="rst-favicon">Reset Bawaan</button>' +
+                    '</div>' +
+                    '<div class="field" style="margin:0"><input id="in-favicon" name="FAVICON_URL" type="text" placeholder="https://.../favicon.png atau unggah ikon di atas" value="' + UI.esc(set.FAVICON_URL || '') + '"></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
               '<div class="grid-2">' +
                 '<div class="field"><label>Nama Perusahaan / Organisasi</label><input name="APP_ORG_NAME" type="text" value="' + UI.esc(set.APP_ORG_NAME) + '"></div>' +
                 '<div class="field"><label>Email Penerima Alert Darurat &amp; SLA (pisah koma)</label><input name="ALERT_EMAILS" type="text" value="' + UI.esc(set.ALERT_EMAILS) + '"></div>' +
@@ -961,16 +999,80 @@
         });
       });
 
-      // Simpan pengaturan SLA
+      // Live preview & upload Brand Logo + Favicon
+      var inBrand = ctx.el.querySelector('#in-brand-logo');
+      var inFav = ctx.el.querySelector('#in-favicon');
+      var renderLogoPreviews = function () {
+        var bVal = (inBrand.value || '').trim();
+        var fVal = (inFav.value || '').trim();
+        var bOk = Branding.isAman(bVal);
+        var fOk = Branding.isAman(fVal);
+
+        var brandImg = bOk
+          ? '<span class="brand-ic has-img"><img src="' + UI.esc(bVal) + '" alt="Logo" class="brand-logo-img"></span>'
+          : '<span class="brand-ic">' + ikon('shield-check') + '</span>';
+        var admImg = bOk
+          ? '<span class="adm-brand-ic has-img"><img src="' + UI.esc(bVal) + '" alt="Logo" class="brand-logo-img"></span>'
+          : '<span class="adm-brand-ic">' + ikon('shield-check') + '</span>';
+
+        ctx.el.querySelector('#prev-brand-navy').innerHTML = brandImg + '<span style="line-height:1.15"><b style="color:#fff;font-size:13.5px;display:block">LaporAman</b><small style="color:#DBEAFE;font-size:10px">Header Beranda</small></span>';
+        ctx.el.querySelector('#prev-brand-light').innerHTML = admImg + '<span style="line-height:1.15"><b style="color:#0F172A;font-size:13.5px;display:block">LaporAman</b><small style="color:#64748B;font-size:10px">Sidebar Admin</small></span>';
+
+        ctx.el.querySelector('#prev-favicon-ic').innerHTML = fOk
+          ? '<img src="' + UI.esc(fVal) + '" alt="Favicon" style="width:16px;height:16px;object-fit:contain;display:block;border-radius:3px">'
+          : ikon('shield-check', 'ic-xs');
+      };
+      renderLogoPreviews();
+
+      inBrand.oninput = renderLogoPreviews;
+      inFav.oninput = renderLogoPreviews;
+
+      ctx.el.querySelector('#up-brand-logo').onchange = function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        var inp = this;
+        Branding.kompresGambar(f, 180, 64, false).then(function (dataUrl) {
+          inBrand.value = dataUrl;
+          renderLogoPreviews();
+          UI.toast('Logo siap disimpan (' + Math.round(dataUrl.length * 0.75 / 1024) + ' KB). Klik Simpan Pengaturan.', 'info');
+        }).catch(function (err) {
+          UI.toast(err.message, 'err');
+        }).finally(function () { inp.value = ''; });
+      };
+
+      ctx.el.querySelector('#up-favicon').onchange = function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        var inp = this;
+        Branding.kompresGambar(f, 64, 64, true).then(function (dataUrl) {
+          inFav.value = dataUrl;
+          renderLogoPreviews();
+          UI.toast('Favicon siap disimpan (' + Math.round(dataUrl.length * 0.75 / 1024) + ' KB). Klik Simpan Pengaturan.', 'info');
+        }).catch(function (err) {
+          UI.toast(err.message, 'err');
+        }).finally(function () { inp.value = ''; });
+      };
+
+      ctx.el.querySelector('#rst-brand-logo').onclick = function () {
+        inBrand.value = '';
+        renderLogoPreviews();
+      };
+      ctx.el.querySelector('#rst-favicon').onclick = function () {
+        inFav.value = '';
+        renderLogoPreviews();
+      };
+
+      // Simpan pengaturan, logo & SLA
       ctx.el.querySelector('#form-settings').onsubmit = function (e) {
         e.preventDefault();
         var fd = new FormData(this);
         var pl = {};
         fd.forEach(function (v, k) { pl[k] = v; });
         var b = ctx.el.querySelector('#btn-save-set'); b.disabled = true;
-        T('settings.save', pl, { sesudah: [['settings.get', {}], ['auth.boot', {}]] }).then(function () {
+        T('settings.save', pl, { sesudah: [['settings.get', {}], ['auth.boot', {}], ['public.config', {}]] }).then(function () {
           b.disabled = false;
-          UI.toast('Pengaturan SLA & sistem berhasil disimpan.', 'ok');
+          Branding.terapkan({ brand_logo_url: pl.BRAND_LOGO_URL, favicon_url: pl.FAVICON_URL });
+          UI.toast('Pengaturan, Logo & Favicon berhasil disimpan!', 'ok');
         }).catch(function (err) { b.disabled = false; UI.toast(err.message, 'err'); });
       };
 

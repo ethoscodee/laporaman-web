@@ -49,6 +49,20 @@ CC.env = CC.env || {};
     return v;
   }
 
+  function validasiUrlGambar_(s, label) {
+    var v = String(s == null ? '' : s).trim();
+    if (!v) return '';
+    if (v.length > 45000) {
+      throw err_('VALIDATION', (label || 'Gambar') + ' terlalu besar (maksimal ±32 KB). Gunakan tombol Unggah agar dikompres otomatis.');
+    }
+    var okHttps = /^https:\/\/[^\s"'<>]+$/i.test(v);
+    var okData = /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(v);
+    if (!okHttps && !okData) {
+      throw err_('VALIDATION', (label || 'Gambar') + ' harus berupa tautan https:// atau gambar yang diunggah (PNG/SVG/ICO/WebP/JPG).');
+    }
+    return v;
+  }
+
   function bool_(v) {
     return v === true || v === 'TRUE' || v === 'true' || v === 1 || v === '1';
   }
@@ -435,7 +449,9 @@ CC.env = CC.env || {};
         kategori_internal: splitCsv_(m.DAFTAR_KATEGORI_INTERNAL, DEFAULT_KATEGORI_INTERNAL),
         kategori_eksternal: splitCsv_(m.DAFTAR_KATEGORI_EKSTERNAL, DEFAULT_KATEGORI_EKSTERNAL),
         divisi: splitCsv_(m.DAFTAR_DIVISI, DEFAULT_DIVISI),
-        pengumuman: m.PENGUMUMAN_KANAL || ''
+        pengumuman: m.PENGUMUMAN_KANAL || '',
+        brand_logo_url: m.BRAND_LOGO_URL || '',
+        favicon_url: m.FAVICON_URL || ''
       };
     }
   };
@@ -794,6 +810,8 @@ CC.env = CC.env || {};
           total_aktif: laps.filter(function (r) { return r.status !== 'Selesai' && r.status !== 'Ditutup'; }).length
         },
         org_name: sMap.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
+        brand_logo_url: sMap.BRAND_LOGO_URL || '',
+        favicon_url: sMap.FAVICON_URL || '',
         kategori_internal: splitCsv_(sMap.DAFTAR_KATEGORI_INTERNAL, DEFAULT_KATEGORI_INTERNAL),
         kategori_eksternal: splitCsv_(sMap.DAFTAR_KATEGORI_EKSTERNAL, DEFAULT_KATEGORI_EKSTERNAL),
         divisi: splitCsv_(sMap.DAFTAR_DIVISI, DEFAULT_DIVISI),
@@ -1461,6 +1479,8 @@ CC.env = CC.env || {};
         DAFTAR_KATEGORI_INTERNAL: m.DAFTAR_KATEGORI_INTERNAL || DEFAULT_KATEGORI_INTERNAL.join(','),
         DAFTAR_KATEGORI_EKSTERNAL: m.DAFTAR_KATEGORI_EKSTERNAL || DEFAULT_KATEGORI_EKSTERNAL.join(','),
         PENGUMUMAN_KANAL: m.PENGUMUMAN_KANAL || '',
+        BRAND_LOGO_URL: m.BRAND_LOGO_URL || '',
+        FAVICON_URL: m.FAVICON_URL || '',
         rahasia: rahasia
       };
     }
@@ -1472,20 +1492,26 @@ CC.env = CC.env || {};
     fn: function (ctx, p) {
       var allowed = [
         'APP_ORG_NAME', 'SLA_DARURAT_HARI', 'SLA_TINGGI_HARI', 'SLA_SEDANG_HARI', 'SLA_RENDAH_HARI',
-        'ALERT_EMAILS', 'DAFTAR_DIVISI', 'DAFTAR_KATEGORI_INTERNAL', 'DAFTAR_KATEGORI_EKSTERNAL', 'PENGUMUMAN_KANAL'
+        'ALERT_EMAILS', 'DAFTAR_DIVISI', 'DAFTAR_KATEGORI_INTERNAL', 'DAFTAR_KATEGORI_EKSTERNAL', 'PENGUMUMAN_KANAL',
+        'BRAND_LOGO_URL', 'FAVICON_URL'
       ];
       return CC.env.lock(function () {
         allowed.forEach(function (k) {
           if (p[k] !== undefined) {
-            var val = cleanText_(p[k], 1000);
-            if (k.indexOf('SLA_') === 0) val = String(Math.max(1, Math.min(90, parseInt(val, 10) || 1)));
+            var val;
+            if (k === 'BRAND_LOGO_URL') val = validasiUrlGambar_(p[k], 'Brand Logo');
+            else if (k === 'FAVICON_URL') val = validasiUrlGambar_(p[k], 'Favicon & App Icon');
+            else {
+              val = cleanText_(p[k], 1000);
+              if (k.indexOf('SLA_') === 0) val = String(Math.max(1, Math.min(90, parseInt(val, 10) || 1)));
+            }
             CC.env.db.upsert('Pengaturan', k, { key: k, value: val, keterangan: '' });
           }
         });
         if (p.rahasia && CC.env.simpanRahasia) {
           CC.env.simpanRahasia(p.rahasia);
         }
-        catatAudit_(ctx.user, 'UPDATE_SETTINGS', '-', 'Memperbarui pengaturan SLA, sistem, & divisi');
+        catatAudit_(ctx.user, 'UPDATE_SETTINGS', '-', 'Memperbarui pengaturan sistem, logo/favicon, SLA, & divisi');
         return { saved: true };
       });
     }

@@ -125,6 +125,9 @@
           if (er.code === 'AUTH_REQUIRED' && action !== 'auth.login') Sesi.berakhir(er.message);
           throw new ApiError(er.code, er.message, er.fields);
         }
+        if (res.data && (action === 'public.config' || action === 'auth.boot' || action === 'settings.get')) {
+          Branding.dariRespons(res.data);
+        }
         if (!BACA[action] && action !== 'batch') {
           Data.setelahTulis(o.sesudah, res.sesudah);
         }
@@ -267,7 +270,12 @@
             paket.forEach(function (item, i) {
               var r = (hasil && hasil[i]) || {};
               if (r.tokenBaru) { API.token = r.tokenBaru; Sesi.simpanToken(r.tokenBaru); }
-              if (r.ok) item.ok(r.data);
+              if (r.ok) {
+                if (r.data && (item.a === 'public.config' || item.a === 'auth.boot' || item.a === 'settings.get')) {
+                  Branding.dariRespons(r.data);
+                }
+                item.ok(r.data);
+              }
               else {
                 if (r.error && r.error.code === 'AUTH_REQUIRED') Sesi.berakhir(r.error.message);
                 item.gagal(new ApiError((r.error || {}).code, (r.error || {}).message));
@@ -584,6 +592,156 @@
   };
 
   // ============================================
+  // BRANDING DINAMIS (Favicon & App Icon + Brand Logo / Header Logo)
+  // ============================================
+  var DEFAULT_FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B3B8C'/%3E%3Cpath d='M32 10l18 7.5V31c0 12.8-8.2 21-18 24-9.8-3-18-11.2-18-24V17.5L32 10z' fill='%231D4ED8' stroke='%23FFFFFF' stroke-width='3'/%3E%3Cpath d='M24 32.5l5.5 5.5 11-11.5' fill='none' stroke='%23F97316' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+
+  var Branding = {
+    state: { brand_logo_url: '', favicon_url: '' },
+    isAman: function (u) {
+      if (!u) return false;
+      var s = String(u).trim();
+      return /^https:\/\/[^\s"'<>]+$/i.test(s) ||
+             /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s);
+    },
+    muatAwal: function () {
+      try {
+        var raw = localStorage.getItem('la_branding_v2');
+        if (raw) {
+          var o = JSON.parse(raw);
+          this.terapkan(o, true);
+        }
+      } catch (e) { }
+    },
+    dariRespons: function (d) {
+      if (!d) return;
+      var logo = d.brand_logo_url !== undefined ? d.brand_logo_url : d.BRAND_LOGO_URL;
+      var fav = d.favicon_url !== undefined ? d.favicon_url : d.FAVICON_URL;
+      if (logo !== undefined || fav !== undefined) {
+        this.terapkan({
+          brand_logo_url: logo !== undefined ? logo : this.state.brand_logo_url,
+          favicon_url: fav !== undefined ? fav : this.state.favicon_url
+        });
+      }
+    },
+    terapkan: function (o, tanpaSimpan) {
+      o = o || {};
+      var logo = this.isAman(o.brand_logo_url) ? String(o.brand_logo_url).trim() : '';
+      var fav = this.isAman(o.favicon_url) ? String(o.favicon_url).trim() : '';
+      this.state = { brand_logo_url: logo, favicon_url: fav };
+
+      if (!tanpaSimpan) {
+        try { localStorage.setItem('la_branding_v2', JSON.stringify(this.state)); } catch (e) { }
+      }
+
+      // Update Favicon & Apple Touch Icon di <head>
+      var hrefFav = fav || DEFAULT_FAVICON;
+      var elFav = document.getElementById('app-favicon');
+      if (elFav) {
+        elFav.setAttribute('type', hrefFav.indexOf('image/svg') !== -1 ? 'image/svg+xml' : 'image/png');
+        elFav.setAttribute('href', hrefFav);
+      }
+      var elApp = document.getElementById('app-apple-icon');
+      if (elApp) elApp.setAttribute('href', hrefFav);
+
+      // Update seluruh slot logo yang sedang terpasang di DOM
+      document.querySelectorAll('[data-brand-slot]').forEach(function (el) {
+        var tipe = el.getAttribute('data-brand-slot');
+        el.classList.toggle('has-img', !!logo);
+        if (logo) {
+          el.innerHTML = '<img src="' + esc(logo) + '" alt="Logo" class="brand-logo-img">';
+        } else {
+          el.innerHTML = ikon('shield-check', tipe === 'ft' ? 'ic-sm' : '');
+        }
+      });
+    },
+    logoHtml: function (varian) {
+      var logo = this.state.brand_logo_url;
+      var cls = varian === 'admin' ? 'adm-brand-ic' : (varian === 'ft' ? 'ft-brand-ic' : 'brand-ic');
+      if (logo) {
+        return '<span class="' + cls + ' has-img" data-brand-slot="' + varian + '"><img src="' + esc(logo) + '" alt="Logo" class="brand-logo-img"></span>';
+      }
+      return '<span class="' + cls + '" data-brand-slot="' + varian + '">' + ikon('shield-check', varian === 'ft' ? 'ic-sm' : '') + '</span>';
+    },
+    kompresGambar: function (file, maksW, maksH, kotak) {
+      return new Promise(function (resolve, reject) {
+        if (!file) return reject(new Error('Berkas tidak dipilih.'));
+        if (!/^image\//i.test(file.type) && !/\.(png|jpe?g|webp|svg|ico)$/i.test(file.name)) {
+          return reject(new Error('Pilih berkas gambar (.png, .svg, .ico, .webp, atau .jpg).'));
+        }
+        if (file.size > 4 * 1024 * 1024) {
+          return reject(new Error('Ukuran berkas gambar maksimal 4 MB.'));
+        }
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Gagal membaca berkas gambar.')); };
+        reader.onload = function () {
+          var dataUrl = String(reader.result || '');
+          // Jika SVG kecil (<= 18 KB), pertahankan vektor tajam apa adanya
+          if ((file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) && dataUrl.length <= 24000) {
+            return resolve(dataUrl);
+          }
+          var img = new Image();
+          img.onerror = function () { reject(new Error('Format gambar tidak dapat diproses. Gunakan PNG atau SVG.')); };
+          img.onload = function () {
+            var w0 = img.naturalWidth || img.width || maksW;
+            var h0 = img.naturalHeight || img.height || maksH;
+            var cw, ch, dx = 0, dy = 0, dw, dh;
+            if (kotak) {
+              cw = maksW; ch = maksH;
+              var sc = Math.min(cw / w0, ch / h0);
+              dw = Math.max(1, Math.round(w0 * sc));
+              dh = Math.max(1, Math.round(h0 * sc));
+              dx = Math.round((cw - dw) / 2);
+              dy = Math.round((ch - dh) / 2);
+            } else {
+              var ratio = Math.min(1, Math.min(maksW / w0, maksH / h0));
+              cw = Math.max(1, Math.round(w0 * ratio));
+              ch = Math.max(1, Math.round(h0 * ratio));
+              dw = cw; dh = ch;
+            }
+            var cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            var g = cv.getContext('2d');
+            g.clearRect(0, 0, cw, ch);
+            g.drawImage(img, dx, dy, dw, dh);
+            var out = cv.toDataURL('image/png');
+            if (out.length > 44000) {
+              out = cv.toDataURL('image/webp', 0.86);
+            }
+            if (out.length > 44000) {
+              return reject(new Error('Gambar terlalu kompleks. Gunakan logo dengan resolusi lebih ringkas.'));
+            }
+            resolve(out);
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+
+  // ============================================
+  // TOMBOL SCROLL KE ATAS (FLOATING BACK-TO-TOP)
+  // ============================================
+  function pasangScrollTop() {
+    var btn = document.getElementById('btn-scroll-top');
+    if (!btn) return;
+    var cek = function () {
+      var muncul = (w.scrollY || document.documentElement.scrollTop || 0) > 240;
+      btn.classList.toggle('tampil', muncul);
+    };
+    w.addEventListener('scroll', cek, { passive: true });
+    btn.onclick = function () {
+      w.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    cek();
+  }
+
+  Branding.muatAwal();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasangScrollTop);
+  else pasangScrollTop();
+
+  // ============================================
   // SHELL PUBLIK & ADMIN
   // ============================================
   var Shell = {
@@ -593,10 +751,10 @@
         ? '<div class="demo-bar"><span>Mode Pratinjau Demo aktif (data contoh lokal). Isi <code>GAS_API_URL</code> di <code>js/config.js</code> untuk terhubung ke Google Sheets Anda.</span></div>'
         : '';
       return demoBanner +
-        '<header class="pub-header">' +
+        '<header class="pub-header" id="pub-header">' +
           '<nav class="pub-nav" aria-label="Navigasi Utama">' +
             '<a href="#/" class="brand-link">' +
-              '<span class="brand-ic">' + ikon('shield-check') + '</span>' +
+              Branding.logoHtml('pub') +
               '<span class="brand-txt"><b>LaporAman</b><small>Kanal Aduan Terenkripsi</small></span>' +
             '</a>' +
             '<div class="pub-links">' +
@@ -606,20 +764,21 @@
             '</div>' +
             '<div class="pub-acts">' +
               '<a href="#/admin/login" class="pub-admin-link">' + ikon('lock', 'ic-xs') + '<span>Portal Admin</span></a>' +
-              '<a href="#/buat-aduan" class="btn btn-accent btn-pill"><span>Buat Aduan</span>' + ikon('arrow-right', 'ic-xs') + '</a>' +
+              '<a href="#/buat-aduan" class="btn btn-accent btn-pill pub-cta-top"><span>Buat Aduan</span>' + ikon('arrow-right', 'ic-xs') + '</a>' +
+              '<button type="button" class="pub-burger" id="btn-pub-burger" aria-label="Buka menu navigasi" aria-expanded="false">' + ikon('menu', 'ic-sm') + '</button>' +
             '</div>' +
           '</nav>' +
-          '<nav class="mob-menubar" aria-label="Menu Navigasi Mobile">' +
+          '<div class="pub-mob-menu" id="pub-mob-menu" aria-label="Menu Mobile">' +
             '<a href="#/" class="' + (activeRoute === 'beranda' ? 'on' : '') + '">' + ikon('home', 'ic-sm') + '<span>Beranda</span></a>' +
             '<a href="#/buat-aduan" class="' + (activeRoute === 'buat-aduan' ? 'on' : '') + '">' + ikon('file-text', 'ic-sm') + '<span>Buat Aduan</span></a>' +
             '<a href="#/lacak" class="' + (activeRoute === 'lacak' ? 'on' : '') + '">' + ikon('search', 'ic-sm') + '<span>Lacak Laporan</span></a>' +
-            '<a href="#/admin/login" class="' + (activeRoute === 'admin-login' ? 'on' : '') + '">' + ikon('lock', 'ic-sm') + '<span>Portal Admin</span></a>' +
-          '</nav>' +
+            '<a href="#/admin/login" class="mob-adm-item ' + (activeRoute === 'admin-login' ? 'on' : '') + '">' + ikon('lock', 'ic-sm') + '<span>Portal Admin</span></a>' +
+          '</div>' +
         '</header>' +
         '<main id="isi" class="pub-main"></main>' +
         '<footer class="pub-footer">' +
           '<div class="container pub-footer-in">' +
-            '<div class="pub-ft-brand">' + ikon('shield-check', 'ic-sm') + ' <b>LaporAman</b> · Kanal Pengaduan Karyawan Terenkripsi</div>' +
+            '<div class="pub-ft-brand">' + Branding.logoHtml('ft') + ' <b>LaporAman</b> · Kanal Pengaduan Karyawan Terenkripsi</div>' +
             '<div class="pub-ft-links">' +
               '<a href="#/buat-aduan">Buat Aduan</a>' +
               '<a href="#/lacak">Lacak Laporan</a>' +
@@ -658,7 +817,7 @@
           '<aside class="adm-side" id="adm-side" aria-label="Navigasi Admin">' +
             '<div class="adm-side-top">' +
               '<a href="#/admin/dashboard" class="adm-brand">' +
-                '<span class="adm-brand-ic">' + ikon('shield-check') + '</span>' +
+                Branding.logoHtml('admin') +
                 '<span><b>LaporAman</b><small>Panel Admin</small></span>' +
               '</a>' +
               '<nav class="adm-nav" id="adm-nav">' + menuHtml + '</nav>' +
@@ -701,10 +860,12 @@
         this.mode = mode;
         app.innerHTML = mode === 'admin' ? this.renderAdmin(activeRoute) : (mode === 'bare' ? '<main id="isi"></main>' : this.renderPublik(activeRoute));
         if (mode === 'admin') this.bindAdminShell();
+        if (mode === 'publik') this.bindPublikShell();
       } else if (mode === 'admin') {
         this.gambarMenu(activeRoute);
       } else if (mode === 'publik') {
-        var links = app.querySelectorAll('.pub-links a, .mob-menubar a');
+        this.tutupPublikMenu();
+        var links = app.querySelectorAll('.pub-links a, .pub-mob-menu a');
         links.forEach(function (a) {
           var h = a.getAttribute('href');
           var on = (activeRoute === 'beranda' && h === '#/') ||
@@ -714,6 +875,40 @@
           a.classList.toggle('on', on);
         });
       }
+    },
+    tutupPublikMenu: function () {
+      var menu = document.getElementById('pub-mob-menu');
+      var btn = document.getElementById('btn-pub-burger');
+      if (menu) menu.classList.remove('open');
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = ikon('menu', 'ic-sm');
+      }
+    },
+    bindPublikShell: function () {
+      var self = this;
+      var btn = document.getElementById('btn-pub-burger');
+      var menu = document.getElementById('pub-mob-menu');
+      var hdr = document.getElementById('pub-header');
+      if (!btn || !menu) return;
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        var open = !menu.classList.contains('open');
+        menu.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.innerHTML = ikon(open ? 'x' : 'menu', 'ic-sm');
+      };
+      menu.addEventListener('click', function (e) {
+        if (e.target.closest('a')) self.tutupPublikMenu();
+      });
+      document.addEventListener('click', function (e) {
+        if (menu.classList.contains('open') && hdr && !hdr.contains(e.target)) {
+          self.tutupPublikMenu();
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && menu.classList.contains('open')) self.tutupPublikMenu();
+      });
     },
     gambarMenu: function (activeRoute) {
       var b = Sesi.boot;
@@ -913,6 +1108,7 @@
   w.Data = Data;
   w.Sesi = Sesi;
   w.Shell = Shell;
+  w.Branding = Branding;
   w.Router = Router;
   w.UI = UI;
   w.Q = Q;

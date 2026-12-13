@@ -91,7 +91,7 @@
     var salt2 = 'salt-adm-002';
     return {
       Pengaturan: [
-        { key: 'APP_ORG_NAME', value: 'PT Nusantara Integritas', keterangan: 'Nama perusahaan' },
+        { key: 'APP_ORG_NAME', value: 'PT Ethos Kreatif Indonesia', keterangan: 'Nama perusahaan' },
         { key: 'SLA_DARURAT_HARI', value: '1', keterangan: 'Target SLA Darurat' },
         { key: 'SLA_TINGGI_HARI', value: '2', keterangan: 'Target SLA Tinggi' },
         { key: 'SLA_SEDANG_HARI', value: '5', keterangan: 'Target SLA Sedang' },

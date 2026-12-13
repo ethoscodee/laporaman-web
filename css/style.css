@@ -331,8 +331,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field:last-child { margin-bottom: 0; }
-.field label { font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
-.field label .req { color: var(--err); }
+.field > label:not(.check-box) { font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 4px; }
+.field > label .req { color: var(--err); }
+.field > label .field-hint { margin-left: auto; font-weight: 500; }
 .field input[type="text"],
 .field input[type="email"],
 .field input[type="tel"],

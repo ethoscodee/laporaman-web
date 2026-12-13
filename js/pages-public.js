@@ -20,7 +20,7 @@
       ctx.el.innerHTML =
         '<section class="hero-wrap">' +
           '<div class="hero-banner">' +
-            '<div class="hero-pill">' + ikon('shield-check', 'ic-xs') + ' <span>' + UI.esc(cfg.org_name || 'PT Nusantara Integritas') + ' · Enkripsi Server-Side</span></div>' +
+            '<div class="hero-pill">' + ikon('shield-check', 'ic-xs') + ' <span>' + UI.esc(cfg.org_name || 'PT Ethos Kreatif Indonesia') + ' · Enkripsi Server-Side</span></div>' +
             '<h1>Sampaikan Aduan dengan Aman, Terlindungi &amp; Transparan</h1>' +
             '<p class="hero-sub">Kanal pengaduan independen tanpa login akun kantor. Email dan nomor WhatsApp Anda dienkripsi otomatis di server, disamarkan dari investigator reguler, dan dilengkapi ruang klarifikasi dua arah anonim.</p>' +
             '<div class="hero-cta">' +

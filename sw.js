@@ -4,19 +4,19 @@
  * PENTING: Permintaan API Google Apps Script TIDAK PERNAH di-cache oleh Service Worker.
  */
 
-var CACHE_NAME = 'laporaman-static-v2.0.0';
+var CACHE_NAME = 'laporaman-static-v2.0.1';
 var STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=2.0.0',
-  './js/config.js?v=2.0.0',
-  './js/ikon.js?v=2.0.0',
-  './js/charts.js?v=2.0.0',
-  './js/core.js?v=2.0.0',
-  './js/pages-public.js?v=2.0.0',
-  './js/pages-admin.js?v=2.0.0',
-  './js/app.js?v=2.0.0'
+  './css/style.css?v=2.0.1',
+  './js/config.js?v=2.0.1',
+  './js/ikon.js?v=2.0.1',
+  './js/charts.js?v=2.0.1',
+  './js/core.js?v=2.0.1',
+  './js/pages-public.js?v=2.0.1',
+  './js/pages-admin.js?v=2.0.1',
+  './js/app.js?v=2.0.1'
 ];
 
 self.addEventListener('install', function (event) {

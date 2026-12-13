@@ -425,7 +425,7 @@ CC.env = CC.env || {};
     fn: function () {
       var m = settingsMap_();
       return {
-        org_name: m.APP_ORG_NAME || 'PT Nusantara Integritas',
+        org_name: m.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
         sla: {
           Darurat: Number(m.SLA_DARURAT_HARI || 1),
           Tinggi: Number(m.SLA_TINGGI_HARI || 2),
@@ -543,7 +543,7 @@ CC.env = CC.env || {};
       var lap = verifikasiPelapor_(p.id_laporan, p.secret_key);
       var sMap = settingsMap_();
       return CC.env.buatResiPdf({
-        org_name: sMap.APP_ORG_NAME || 'PT Nusantara Integritas',
+        org_name: sMap.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
         id_laporan: lap.id_laporan,
         secret_key: cleanText_(p.secret_key, 30).toUpperCase(),
         created_at: lap.created_at,
@@ -793,7 +793,7 @@ CC.env = CC.env || {};
           overdue: overdue,
           total_aktif: laps.filter(function (r) { return r.status !== 'Selesai' && r.status !== 'Ditutup'; }).length
         },
-        org_name: sMap.APP_ORG_NAME || 'PT Nusantara Integritas',
+        org_name: sMap.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
         kategori_internal: splitCsv_(sMap.DAFTAR_KATEGORI_INTERNAL, DEFAULT_KATEGORI_INTERNAL),
         kategori_eksternal: splitCsv_(sMap.DAFTAR_KATEGORI_EKSTERNAL, DEFAULT_KATEGORI_EKSTERNAL),
         divisi: splitCsv_(sMap.DAFTAR_DIVISI, DEFAULT_DIVISI),
@@ -1338,7 +1338,7 @@ CC.env = CC.env || {};
         catatAudit_(ctx.user, 'EXPORT_DATA', id, 'Ekspor Berita Acara PDF kasus ' + id);
       });
       return CC.env.buatBeritaAcaraPdf({
-        org_name: sMap.APP_ORG_NAME || 'PT Nusantara Integritas',
+        org_name: sMap.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
         dicetak_oleh: ctx.user.nama + ' (' + ctx.user.role + ')',
         dicetak_pada: CC.env.now(),
         laporan: laporanAman_(lap, Date.now()),
@@ -1451,7 +1451,7 @@ CC.env = CC.env || {};
       var m = settingsMap_();
       var rahasia = CC.env.statusRahasia ? CC.env.statusRahasia() : {};
       return {
-        APP_ORG_NAME: m.APP_ORG_NAME || 'PT Nusantara Integritas',
+        APP_ORG_NAME: m.APP_ORG_NAME || 'PT Ethos Kreatif Indonesia',
         SLA_DARURAT_HARI: Number(m.SLA_DARURAT_HARI || 1),
         SLA_TINGGI_HARI: Number(m.SLA_TINGGI_HARI || 2),
         SLA_SEDANG_HARI: Number(m.SLA_SEDANG_HARI || 5),

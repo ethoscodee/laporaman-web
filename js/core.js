@@ -609,6 +609,12 @@
               '<a href="#/buat-aduan" class="btn btn-accent btn-pill"><span>Buat Aduan</span>' + ikon('arrow-right', 'ic-xs') + '</a>' +
             '</div>' +
           '</nav>' +
+          '<nav class="mob-menubar" aria-label="Menu Navigasi Mobile">' +
+            '<a href="#/" class="' + (activeRoute === 'beranda' ? 'on' : '') + '">' + ikon('home', 'ic-sm') + '<span>Beranda</span></a>' +
+            '<a href="#/buat-aduan" class="' + (activeRoute === 'buat-aduan' ? 'on' : '') + '">' + ikon('file-text', 'ic-sm') + '<span>Buat Aduan</span></a>' +
+            '<a href="#/lacak" class="' + (activeRoute === 'lacak' ? 'on' : '') + '">' + ikon('search', 'ic-sm') + '<span>Lacak Laporan</span></a>' +
+            '<a href="#/admin/login" class="' + (activeRoute === 'admin-login' ? 'on' : '') + '">' + ikon('lock', 'ic-sm') + '<span>Portal Admin</span></a>' +
+          '</nav>' +
         '</header>' +
         '<main id="isi" class="pub-main"></main>' +
         '<footer class="pub-footer">' +
@@ -698,12 +704,13 @@
       } else if (mode === 'admin') {
         this.gambarMenu(activeRoute);
       } else if (mode === 'publik') {
-        var links = app.querySelectorAll('.pub-links a');
+        var links = app.querySelectorAll('.pub-links a, .mob-menubar a');
         links.forEach(function (a) {
           var h = a.getAttribute('href');
           var on = (activeRoute === 'beranda' && h === '#/') ||
                    (activeRoute === 'buat-aduan' && h === '#/buat-aduan') ||
-                   (activeRoute === 'lacak' && h === '#/lacak');
+                   (activeRoute === 'lacak' && h === '#/lacak') ||
+                   (activeRoute === 'admin-login' && h === '#/admin/login');
           a.classList.toggle('on', on);
         });
       }
